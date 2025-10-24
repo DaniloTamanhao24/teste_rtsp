@@ -1,0 +1,39 @@
+version: '3.8'  # versão moderna do compose
+
+services:
+  # --------------------------
+  # 1️⃣ Servidor RTSP central
+  # --------------------------
+  rtsp:
+    image: aler9/rtsp-simple-server
+    container_name: rtsp-server
+    ports:
+      - "8554:8554"   # expõe porta RTSP para rede local (acesso externo)
+    restart: unless-stopped
+    networks:
+      - face-net
+
+  # -------------------------------------
+  # 2️⃣ Detector de faces com OpenCV
+  # -------------------------------------
+  detector:
+    build: ./detector           # usa o Dockerfile da pasta detector/
+    container_name: face-detector
+    depends_on:
+      - rtsp                    # espera o servidor RTSP estar pronto
+    environment:
+      - INPUT_RTSP=rtsp://rtsp:8554/live/stream      # note: usa o nome do serviço "rtsp"
+      - OUTPUT_RTSP=rtsp://rtsp:8554/processed/stream
+      - WIDTH=480
+      - HEIGHT=270
+      - FPS=10
+    restart: unless-stopped
+    networks:
+      - face-net                # conecta ambos à mesma rede virtual
+
+# -----------------------------------
+# 3️⃣ Rede virtual entre os serviços
+# -----------------------------------
+networks:
+  face-net:
+    driver: bridge
